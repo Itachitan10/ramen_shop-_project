@@ -2,6 +2,9 @@
 import { Lock, ArrowLeft, Check } from "lucide-react";
 import { useState , useEffect  } from "react";
 import { useNavigate } from "react-router-dom";
+import { Truck, Wallet, Banknote } from "lucide-react";
+import { User,Phone,MapPin,Pencil, CheckCircle2
+} from 'lucide-react';
 const heading = { fontFamily: "'Manrope', sans-serif" };
 const user_item = localStorage.getItem("user_item");
 const user_item_parsed = user_item ? JSON.parse(user_item) : null;
@@ -11,6 +14,8 @@ const api_url = import.meta.env.VITE_API_URL  || "http://localhost:4000"
 const newLocal = JSON.parse(localStorage.getItem('token'));
   const jwt = newLocal
 
+
+  
 
   
 const SHIPPING_OPTIONS = [
@@ -26,7 +31,8 @@ const PAY_METHODS = [
 export default function CheckoutPage() { 
   const [selectedShipping, setSelectedShipping] = useState("standard");
   const [selectedPayment, setSelectedPayment] = useState("cod");
-  
+  const [hasSavedData, setHasSavedData] = useState(false);
+ 
 // Get selected delivery fee
 const deliveryFee_number = SHIPPING_OPTIONS.find((option) => option.id === selectedShipping)?.cost || 0;
 
@@ -53,12 +59,13 @@ const shipCost = SHIPPING_OPTIONS.find(
   postalCode: "",
 });
 
+console.log(deliveryDetails);
+
+
 const navigate = useNavigate();
 
 
 const handlePlaceOrder  = async () => {
-const jwt = JSON.parse(localStorage.getItem("token"));
-
 const response = await fetch(`${api_url}/orders`, {
     method: "POST",
     headers: {
@@ -79,6 +86,7 @@ const response = await fetch(`${api_url}/orders`, {
         })),
     }),
 });
+
 
 const data = await response.json();
 
@@ -101,6 +109,7 @@ if (paymentMethod === "Cash on Delivery" && data.success) {
 }
 
 
+
 const handleInputChange = (e) => {
   const { name, value } = e.target;
 
@@ -109,6 +118,43 @@ const handleInputChange = (e) => {
     [name]: value,
   }));
 };
+
+
+
+
+console.log(jwt.token);
+
+
+useEffect(() => {
+  const fetchDeliveryInfo = async () => {
+    try {
+      const response = await fetch(`${api_url}/user_delivery_info`, {
+        headers: {
+          Authorization: `Bearer ${jwt.token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.hasSavedData) {
+        setDeliveryDetails(data.deliveryDetails);
+        setHasSavedData(true);
+      } else {
+        setHasSavedData(false);
+      }
+    } catch (error) {
+      console.error("Failed to fetch delivery information:", error);
+      setHasSavedData(false);
+    }
+  };
+
+  if (jwt?.token) {
+    fetchDeliveryInfo();
+  }
+}, [jwt.token]);
+
+
+
   return (
     <div
       className="min-h-screen bg-[#faf7f0] pb-24 text-[#29231e] lg:pb-10"
@@ -152,68 +198,189 @@ const handleInputChange = (e) => {
           </div>
 
           {/* Delivery details */}
-   <section className="border-t border-[#29231e]/15 py-7">
-  <StepTitle num="01" title="Delivery details" />
 
-  <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
 
-    {/* Full Name */}
-    <input
-      type="text"
-      name="fullName"
-      value={deliveryDetails.fullName}
-      onChange={handleInputChange}
-      placeholder="Full name"
-      required
-      className="w-full rounded-lg border border-gray-300 p-3 outline-none focus:border-[#D62828]"
-    />
+      <section className="border-t border-[#211b16]/15 py-7">
+        <StepTitle num="01" title="Delivery details" />
 
-    {/* Mobile Number */}
-    <input
-      type="tel"
-      name="phone"
-      value={deliveryDetails.phone}
-      onChange={handleInputChange}
-      placeholder="09XX XXX XXXX"
-      required
-      className="w-full rounded-lg border border-gray-300 p-3 outline-none focus:border-[#D62828]"
-    />
+        {hasSavedData ? (
+          <div className="mt-5 overflow-hidden rounded-sm border border-[#E4D9C8] bg-[#FFFDF8]">
 
-    {/* Address */}
-    <input
-      type="text"
-      name="address"
-      value={deliveryDetails.address}
-      onChange={handleInputChange}
-      placeholder="Complete address"
-      required
-      className="w-full rounded-lg border border-gray-300 p-3 outline-none focus:border-[#D62828] sm:col-span-2"
-    />
+            {/* HEADER */}
+            <div className="flex items-center justify-between border-b border-[#E4D9C8] px-5 py-4">
+              <div>
+                <h3 className="font-semibold text-[#211B16]">
+                  Shipping information
+                </h3>
+                <p className="mt-1 text-xs text-[#766B5E]">
+                  Your saved delivery address
+                </p>
+              </div>
 
-    {/* City / Municipality */}
-    <input
-      type="text"
-      name="city"
-      value={deliveryDetails.city}
-      onChange={handleInputChange}
-      placeholder="City / Municipality"
-      required
-      className="w-full rounded-lg border border-gray-300 p-3 outline-none focus:border-[#D62828]"
-    />
+              <button
+                type="button"
+                onClick={() => setHasSavedData(false)}
+                className="flex items-center gap-1.5 border-b border-[#8F1D18] px-1 py-1 text-sm font-bold text-[#8F1D18] transition hover:text-[#D62828] hover:border-[#D62828]"
+              >
+                <Pencil size={13} />
+                Edit
+              </button>
+            </div>
 
-    {/* Postal Code */}
-    <input
-      type="text"
-      name="postalCode"
-      value={deliveryDetails.postalCode}
-      onChange={handleInputChange}
-      placeholder="Postal code"
-      required
-      className="w-full rounded-lg border border-gray-300 p-3 outline-none focus:border-[#D62828]"
-    />
+            {/* DELIVERY INFORMATION */}
+            <div className="space-y-5 p-5">
 
-  </div>
-</section>
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-[#FFC72C] text-[#211B16]">
+                  <User size={18} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#766B5E]">
+                    Recipient
+                  </p>
+                  <p className="mt-1 font-bold text-[#211B16]">
+                    {deliveryDetails.fullName}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-[#F7F1E5] text-[#8F1D18]">
+                  <Phone size={18} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#766B5E]">
+                    Phone number
+                  </p>
+                  <p className="mt-1 font-semibold text-[#211B16]">
+                    {deliveryDetails.phone}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-[#F7F1E5] text-[#8F1D18]">
+                  <MapPin size={18} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#766B5E]">
+                    Delivery address
+                  </p>
+                  <p className="mt-1 font-semibold leading-relaxed text-[#211B16]">
+                    {deliveryDetails.address}
+                  </p>
+                  <p className="text-sm text-[#766B5E]">
+                    {deliveryDetails.city}, {deliveryDetails.postalCode}
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+            {/* SAVED STATUS */}
+            <div className="flex items-center gap-2 border-t border-[#E4D9C8] bg-[#211B16] px-5 py-3">
+              <CheckCircle2 size={15} className="text-[#FFC72C]" />
+              <span className="text-xs font-semibold text-[#FFFDF8]">
+                Saved delivery information
+              </span>
+            </div>
+
+          </div>
+        ) : (
+          <div className="mt-5 rounded-sm border border-[#E4D9C8] bg-[#FFFDF8] p-5 sm:p-6">
+
+            <div className="mb-5">
+              <h3 className="font-bold text-[#211B16]">
+                Where should we deliver?
+              </h3>
+              <p className="mt-1 text-sm text-[#766B5E]">
+                Enter your contact details and complete delivery address.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-[#211B16]">
+                  Full name
+                </label>
+                <input
+                  type="text"
+                  name="fullName"
+                  value={deliveryDetails.fullName}
+                  onChange={handleInputChange}
+                  placeholder="Enter your full name"
+                  required
+                  className="w-full rounded-sm border border-[#E4D9C8] bg-white px-4 py-3 text-sm text-[#211B16] outline-none transition placeholder:text-[#A69B8F] focus:border-[#D62828] focus:ring-1 focus:ring-[#D62828]/20"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-[#211B16]">
+                  Phone number
+                </label>
+                <input
+                  type="tel"
+                  name="phone"
+                  value={deliveryDetails.phone}
+                  onChange={handleInputChange}
+                  placeholder="09XX XXX XXXX"
+                  required
+                  className="w-full rounded-sm border border-[#E4D9C8] bg-white px-4 py-3 text-sm text-[#211B16] outline-none transition placeholder:text-[#A69B8F] focus:border-[#D62828] focus:ring-1 focus:ring-[#D62828]/20"
+                />
+              </div>
+
+              <div className="space-y-2 sm:col-span-2">
+                <label className="text-sm font-semibold text-[#211B16]">
+                  Complete address
+                </label>
+                <input
+                  type="text"
+                  name="address"
+                  value={deliveryDetails.address}
+                  onChange={handleInputChange}
+                  placeholder="House number, street, barangay"
+                  required
+                  className="w-full rounded-sm border border-[#E4D9C8] bg-white px-4 py-3 text-sm text-[#211B16] outline-none transition placeholder:text-[#A69B8F] focus:border-[#D62828] focus:ring-1 focus:ring-[#D62828]/20"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-[#211B16]">
+                  City / Municipality
+                </label>
+                <input
+                  type="text"
+                  name="city"
+                  value={deliveryDetails.city}
+                  onChange={handleInputChange}
+                  placeholder="Enter your city"
+                  required
+                  className="w-full rounded-sm border border-[#E4D9C8] bg-white px-4 py-3 text-sm text-[#211B16] outline-none transition placeholder:text-[#A69B8F] focus:border-[#D62828] focus:ring-1 focus:ring-[#D62828]/20"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-[#211B16]">
+                  Postal code
+                </label>
+                <input
+                  type="text"
+                  name="postalCode"
+                  value={deliveryDetails.postalCode}
+                  onChange={handleInputChange}
+                  placeholder="Postal code"
+                  required
+                  className="w-full rounded-sm border border-[#E4D9C8] bg-white px-4 py-3 text-sm text-[#211B16] outline-none transition placeholder:text-[#A69B8F] focus:border-[#D62828] focus:ring-1 focus:ring-[#D62828]/20"
+                />
+              </div>
+
+            </div>
+          </div>
+        )}
+      </section>
+
+
 
 <section className="border-t border-[#29231e]/15 py-7">
   <StepTitle num="02" title="Delivery option" />
@@ -226,6 +393,7 @@ const handleInputChange = (e) => {
         title={option.label}
         note={option.eta}
         price={`₱${option.cost}`}
+        icon={<Truck size={20} />}
         onClick={() => setSelectedShipping(option.id)}
       />
     ))}
@@ -242,6 +410,13 @@ const handleInputChange = (e) => {
         active={selectedPayment === method.id}
         title={method.label}
         note={method.note}
+        icon={
+          method.id === "gcash" ? (
+            <Wallet size={20} color="#007DFE" />
+          ) : (
+            <Banknote size={20} />
+          )
+        }
         onClick={() => setSelectedPayment(method.id)}
       />
     ))}
@@ -380,38 +555,39 @@ function Field({ label, name, type = "text", className = "" }) {
   );
 }
 
-function Tile({ active, title, note, price, onClick }) {
+function Tile({
+  active,
+  title,
+  note,
+  price,
+  icon,
+  onClick,
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-[76px] w-full items-center justify-between gap-3 border p-4 text-left ${
+      className={`w-full flex items-center gap-4 border p-4 text-left transition ${
         active
-          ? "border-[#d62828] bg-[#fff8f3]"
-          : "border-[#29231e]/15 bg-transparent"
+          ? "border-[#D62828] bg-[#D62828]/5"
+          : "border-[#29231e]/15 hover:border-[#29231e]/40"
       }`}
     >
-      <span className="flex min-w-0 items-start gap-3">
-        <span
-          className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center border ${
-            active
-              ? "border-[#d62828] bg-[#d62828] text-white"
-              : "border-[#b6aa9b]"
-          }`}
-        >
-          {active && <Check size={12} strokeWidth={3} />}
-        </span>
+      {icon && (
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#29231e]/5">
+          {icon}
+        </div>
+      )}
 
-        <span className="min-w-0">
-          <span className="block text-sm font-bold">{title}</span>
-          <span className="mt-1 block text-xs leading-5 text-[#82766a]">
-            {note}
-          </span>
-        </span>
-      </span>
+      <div className="flex-1">
+        <p className="font-semibold text-[#2B2118]">{title}</p>
+        <p className="text-sm text-[#29231e]/60">{note}</p>
+      </div>
 
       {price && (
-        <span className="shrink-0 text-sm font-extrabold">{price}</span>
+        <span className="font-semibold text-[#2B2118]">
+          {price}
+        </span>
       )}
     </button>
   );

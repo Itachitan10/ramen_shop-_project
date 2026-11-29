@@ -21,14 +21,6 @@ function App() {
         <Route path="/admin" element={<ADMINDashboard/>} />
 
 
-
-
-
-
-
-
-
-
       {/* user routes */}
          <Route path="/" element={<Dashboard/>} />
          <Route path="/forgot-password" element={<ForgotPasswordPage />} />

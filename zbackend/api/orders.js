@@ -30,9 +30,6 @@ const  verifytoken  = (req , res , next ) =>{
 
 routes.post('/orders', verifytoken,  async (req, res) => {
   try{ 
-
-  
-    
     const userId = req.id;
     const  registerd_user = await conn( 'SELECT id FROM register WHERE id = ?',[userId]);
 
@@ -43,11 +40,8 @@ if (registerd_user.length === 0) {
     });
   }
     
-    const { full_name,   mobile_number, address, city,postal_code,delivery_option, payment_method, items  } = req.body;
+    const { full_name,   mobile_number, address, city,postal_code,delivery_option, payment_method, items} = req.body;
 
-    
-
-    
     // delivery_option
     if (!full_name || !mobile_number ||  !address ||!city ||!postal_code || !delivery_option ||!payment_method ||!Array.isArray(items) ||items.length === 0) {
     return res.status(400).json({
@@ -56,8 +50,6 @@ if (registerd_user.length === 0) {
     });
       }
 
-
-      
       const validDeliveryOptions = ['Standard delivery', 'Express delivery'];
       const validPaymentMethods = ['Cash on Delivery', 'GCash']; 
       if (typeof delivery_option !== 'string' || !validDeliveryOptions.includes(delivery_option))
@@ -66,7 +58,7 @@ if (registerd_user.length === 0) {
         message: 'Invalid delivery option'
        });   
        
-        if (typeof payment_method !== 'string' || !validPaymentMethods.includes(payment_method) ) {
+        if(typeof payment_method !== 'string' || !validPaymentMethods.includes(payment_method)) {
             return res.status(400).json({
                 success: false,
                 message: 'Invalid payment method.'
@@ -83,9 +75,9 @@ if (registerd_user.length === 0) {
                   });
               }
           }
-              let subtotal   = 0;
+              let subtotal   = 0;  
               const orderItems = []
-                  for (const product of items) {
+                  for(const product of items) {
 
                     const result = await conn( 'SELECT product_id, price FROM products WHERE product_id = ?',  [product.product_id]);
                     if (result.length === 0) {
@@ -107,74 +99,113 @@ if (registerd_user.length === 0) {
                     });
                 }
             
-              // Itinatakda ang delivery fee depende sa napiling delivery option
+                 // Delivery fee
                 const delivery_fee = delivery_option === 'Standard delivery' ? 49 : 99;
 
-                    // Tinutukoy kung Standard o Express delivery ang pinili ng customer
-           
-                // Paunang status ng bayad (hindi pa bayad)
+                // Initial statuses
                 const payment_status = 'Unpaid';
-
-                // Paunang status ng order (naghihintay pa ng pagproseso)
                 const order_status = 'Pending';
 
-                // Kinukuha ang kabuuang halaga ng products at delivery fee
-                const total_amount = subtotal + delivery_fee;
-
-            const orderResult = await conn(
-                `INSERT INTO orders (  user_id,
-                    full_name,  mobile_number,   address,
-                    city,postal_code,
-                    delivery_option, delivery_fee,
-                    payment_method, subtotal,
-                    total_amount,
-                    order_status,  payment_status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [ 
-                   userId,  full_name, mobile_number,  address,  city, postal_code, 
-                   delivery_option,delivery_fee,payment_method, subtotal,
-                    total_amount,order_status, payment_status
-                   ] );
-
-    
-                  const orderId = orderResult.insertId;
-
-                    if (!orderId || !total_amount) {
-                        return res.status(400).json({
-                            success: false,
-                            message: 'Failed to create order.'
-                        });
-                    }
+                // Total amount
+                const total_amount = Number(subtotal) + delivery_fee;
 
 
-                  
-                    // Online payment  
-                        if (payment_method === 'GCash') {
-                                const amount = Math.round(Number(total_amount) * 100);
-                                const checkoutSession = await createCheckoutSession(amount, orderId);
+                // QUERY 1: SAVE / UPDATE USER DELIVERY INFORMATION
+                    await conn(
+                        `INSERT INTO user_delivery_info ( user_id,full_name, mobile_number, address, city,  postal_code) VALUES (?, ?, ?, ?, ?, ?)ON DUPLICATE KEY UPDATE
+                            full_name = VALUES(full_name),
+                            mobile_number = VALUES(mobile_number),
+                            address = VALUES(address),
+                            city = VALUES(city),
+                            postal_code = VALUES(postal_code)`,
+                        [
+                            userId,
+                            full_name,
+                            mobile_number,
+                            address,
+                            city,
+                            postal_code
+                        ]
+                    );
 
-                                const checkoutUrl = checkoutSession.attributes.checkout_url;
 
-                               await conn( `UPDATE orders SET paymongo_checkout_session_id = ?, paymongo_checkout_url = ? WHERE order_id = ?`, [checkoutSession.id, checkoutUrl, orderId] );
-                          
-                                return res.status(201).json({
-                                    success: true,
-                                    orderId,
-                                    checkoutUrl
-                                });
-                            }else{                            
-                                await conn( `UPDATE orders SET payment_status='Unpaid' WHERE order_id = ?`,[orderId])
-                                    await conn(  'DELETE FROM user_cart WHERE userid = ?',[userId]);
-                            // Cash on Delivery
-                                    res.status(201).json({
-                                        success: true,
-                                        message: 'Order placed successfully.',
-                                        orderId,
-                                        paymentMethod: 'COD',
-                                         paymentStatus: 'Unpaid'
-                                    });
+                    // QUERY 2: CREATE USER ORDER
+                    const orderResult = await conn(
+                        `INSERT INTO orders (
+                            user_id,
+                            delivery_option,
+                            delivery_fee,
+                            payment_method,
+                            subtotal,
+                            total_amount,
+                            order_status,
+                            payment_status
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                        [
+                            userId,
+                            delivery_option,
+                            delivery_fee,
+                            payment_method,
+                            subtotal,
+                            total_amount,
+                            order_status,
+                            payment_status
+                        ]
+                    );
 
-                                }
-                  
+const orderId = orderResult.insertId;
+
+if (!orderId || !total_amount) {
+    return res.status(400).json({
+        success: false,
+        message: 'Failed to create order.'
+    });
+}
+
+
+// GCASH PAYMENT
+if (payment_method === 'GCash') {
+
+    const amount = Math.round(Number(total_amount) * 100);
+
+    const checkoutSession = await createCheckoutSession(amount, orderId);
+
+    const checkoutUrl = checkoutSession.attributes.checkout_url;
+
+    await conn(
+        `UPDATE orders
+         SET paymongo_checkout_session_id = ?,
+             paymongo_checkout_url = ?
+         WHERE order_id = ?`,
+        [
+            checkoutSession.id,
+            checkoutUrl,
+            orderId
+        ]
+    );
+
+    return res.status(201).json({
+        success: true,
+        orderId,
+        checkoutUrl
+    });
+
+} else {
+
+    // CASH ON DELIVERY
+    await conn(
+        `DELETE FROM user_cart WHERE userid = ?`,
+        [userId]
+    );
+
+    return res.status(201).json({
+        success: true,
+        message: 'Order placed successfully.',
+        orderId,
+        paymentMethod: 'COD',
+        paymentStatus: 'Unpaid'
+    });
+}
                      
                     
             } catch (error) {
@@ -192,9 +223,11 @@ if (registerd_user.length === 0) {
 });
 
 
+
+
 routes.post('/webhooks/paymongo', async (req, res) => {
     try {
-        // 1. Kunin ang webhook secret sa environment variables
+        // 1. Get webhook secret
         const webhookSecret = process.env.PAYMONGO_WEBHOOK_SECRET;
 
         if (!webhookSecret) {
@@ -202,15 +235,16 @@ routes.post('/webhooks/paymongo', async (req, res) => {
             return res.sendStatus(500);
         }
 
-        // 2. Kunin ang raw body at PayMongo signature
+        // 2. Get raw body and signature
         const rawBody = req.rawBody;
         const signatureHeader = req.headers['paymongo-signature'];
 
         if (!rawBody || !signatureHeader) {
+            console.error('Missing raw body or PayMongo signature');
             return res.sendStatus(400);
         }
 
-        // 3. I-parse ang Paymongo-Signature header
+        // 3. Parse PayMongo signature
         const signatureParts = {};
 
         signatureHeader.split(',').forEach(part => {
@@ -220,11 +254,12 @@ routes.post('/webhooks/paymongo', async (req, res) => {
 
         const timestamp = signatureParts.t;
 
-        if (!timestamp) {
+        if (!timestamp || !/^\d+$/.test(timestamp)) {
+            console.error('Invalid webhook timestamp');
             return res.sendStatus(401);
         }
 
-        // 4. Gumawa ng expected signature
+        // 4. Generate expected signature
         const signedPayload = `${timestamp}.${rawBody.toString('utf8')}`;
 
         const expectedSignature = crypto
@@ -232,62 +267,95 @@ routes.post('/webhooks/paymongo', async (req, res) => {
             .update(signedPayload)
             .digest('hex');
 
-        // 5. Piliin ang signature depende sa test/live mode
+        // 5. Determine test or live signature
         const event = req.body?.data;
         const livemode = event?.attributes?.livemode;
 
-        const receivedSignature = livemode === true
+        if (typeof livemode !== 'boolean') {
+            console.error('Invalid PayMongo livemode');
+            return res.sendStatus(400);
+        }
+
+        const receivedSignature = livemode
             ? signatureParts.li
             : signatureParts.te;
 
-        if (!receivedSignature || !/^[a-f0-9]{64}$/i.test(receivedSignature)) {
+        if (
+            !receivedSignature ||
+            !/^[a-f0-9]{64}$/i.test(receivedSignature)
+        ) {
+            console.error('Invalid received signature');
             return res.sendStatus(401);
         }
 
-        // 6. I-compare nang ligtas ang signatures
+        // 6. Secure signature comparison
         const expectedBuffer = Buffer.from(expectedSignature, 'hex');
         const receivedBuffer = Buffer.from(receivedSignature, 'hex');
 
         if (
             expectedBuffer.length !== receivedBuffer.length ||
-            !crypto.timingSafeEqual(expectedBuffer, receivedBuffer)
+            !crypto.timingSafeEqual(
+                expectedBuffer,
+                receivedBuffer
+            )
         ) {
-            console.log('Invalid PayMongo webhook signature');
+            console.error('Invalid PayMongo webhook signature');
             return res.sendStatus(401);
         }
 
         console.log('PayMongo webhook signature verified');
 
-        // 7. Kunin ang event type
+        // 7. Get event information
         const eventType = event?.attributes?.type;
 
         console.log('PayMongo Event:', eventType);
 
-        // 8. I-update lamang kapag successful ang Checkout Session payment
+        // 8. Process successful payment
         if (eventType === 'checkout_session.payment.paid') {
 
             const checkoutSession = event.attributes.data;
             const checkoutSessionId = checkoutSession?.id;
 
             if (!checkoutSessionId) {
+                console.error('Missing checkout session ID');
                 return res.sendStatus(400);
             }
 
-            const result = await conn(
-                `UPDATE orders SET payment_status = 'Paid'  WHERE paymongo_checkout_session_id = ? AND payment_status = 'Unpaid'`,[checkoutSessionId]
-            );
+            // Update matching unpaid order only
+            const sql = `
+                UPDATE orders
+                SET payment_status = 'Paid'
+                WHERE paymongo_checkout_session_id = ?
+                AND payment_status = 'Unpaid'
+            `;
 
-            console.log('Order payment updated:', result.affectedRows);
+            const result = await conn(sql, [checkoutSessionId]);
+
+            if (result.affectedRows === 0) {
+                console.log(
+                    'No unpaid order updated. Already paid or order not found:',
+                    checkoutSessionId
+                );
+            } else {
+                console.log(
+                    'Payment successfully updated:',
+                    checkoutSessionId
+                );
+            }
         }
 
-        // 9. Acknowledge the webhook
+        // 9. Acknowledge webhook
         return res.status(200).json({
             received: true
         });
 
     } catch (error) {
-        console.error('PayMongo webhook error:', error.message);
-        return res.sendStatus(500);
+        console.error('PAYMONGO WEBHOOK ERROR:', error);
+
+        return res.status(500).json({
+            received: false,
+            message: 'Webhook processing failed'
+        });
     }
 });
 
