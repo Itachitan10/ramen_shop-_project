@@ -25,9 +25,6 @@ const  verifytoken  = (req , res , next ) =>{
 
 
 
-
-
-
 routes.post('/orders', verifytoken,  async (req, res) => {
   try{ 
     const userId = req.id;
@@ -98,7 +95,7 @@ if (registerd_user.length === 0) {
                         price: price
                     });
                 }
-            
+         
                  // Delivery fee
                 const delivery_fee = delivery_option === 'Standard delivery' ? 49 : 99;
 
@@ -215,17 +212,13 @@ if (payment_method === 'GCash') {
               message: "Something went wrong while placing your order."
             });
              }
-    
-           
-             
-         
-  
 });
 
 
 
-
 routes.post('/webhooks/paymongo', async (req, res) => {
+       const rawBody = req.rawBody
+     
     try {
         // 1. Get webhook secret
         const webhookSecret = process.env.PAYMONGO_WEBHOOK_SECRET;
@@ -322,11 +315,7 @@ routes.post('/webhooks/paymongo', async (req, res) => {
             }
 
             // Update matching unpaid order only
-            const sql = `
-                UPDATE orders
-                SET payment_status = 'Paid'
-                WHERE paymongo_checkout_session_id = ?
-                AND payment_status = 'Unpaid'
+            const sql = `UPDATE orders SET payment_status = 'Paid'   WHERE paymongo_checkout_session_id = ? AND payment_status = 'Unpaid'
             `;
 
             const result = await conn(sql, [checkoutSessionId]);

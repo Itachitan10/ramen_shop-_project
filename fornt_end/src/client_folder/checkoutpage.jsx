@@ -45,8 +45,6 @@ const subtotal = user_item_parsed.reduce((sum, item) => sum + item.price * item.
 const discount = 0 ;
 const total = subtotal + deliveryFee_number - discount;
 
-console.log(deliveryFee_number , deliveryFee_text, paymentMethod, total);
-
 const shipCost = SHIPPING_OPTIONS.find(
   (option) => option.id === selectedShipping
 )?.cost || 0;
@@ -59,7 +57,7 @@ const shipCost = SHIPPING_OPTIONS.find(
   postalCode: "",
 });
 
-console.log(deliveryDetails);
+
 
 
 const navigate = useNavigate();
@@ -120,9 +118,6 @@ const handleInputChange = (e) => {
 };
 
 
-
-
-console.log(jwt.token);
 
 
 useEffect(() => {

@@ -360,29 +360,3 @@ return (
   </div>
 )}
 
-
-
-
-
-// CREATE TABLE orders (
-//     order_id INT AUTO_INCREMENT PRIMARY KEY,
-//     userid INT NOT NULL,
-//     delivery_address TEXT NOT NULL,
-//     payment_method VARCHAR(50) NOT NULL,
-//     total_price DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-//     order_status VARCHAR(30) NOT NULL DEFAULT 'Pending',
-//     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-// );
-
-// CREATE TABLE order_items (
-//     order_item_id INT AUTO_INCREMENT PRIMARY KEY,
-//     order_id INT NOT NULL,
-//     product_id INT NOT NULL,
-//     product_name VARCHAR(255) NOT NULL,
-//     price DECIMAL(10,2) NOT NULL,
-//     quantity INT NOT NULL,
-//     subtotal DECIMAL(10,2) NOT NULL,
-//     FOREIGN KEY (order_id)
-//         REFERENCES orders(order_id)
-//         ON DELETE CASCADE
-// );

@@ -2,7 +2,7 @@ const express = require('express')
 const routes = express.Router() 
 const conn= require('../database/database.js')
 const jwt = require("jsonwebtoken");
-const { useId } = require('react');
+
 
 const verifytoken = (req, res, next) => {
   try {
@@ -35,7 +35,7 @@ const verifytoken = (req, res, next) => {
 routes.get("/user_delivery_info", verifytoken, async (req, res) => {
   try {
     const userId = req.id;
-    console.log(userId);
+
     
     const sql = `SELECT full_name, mobile_number, address, city, postal_code
       FROM user_delivery_info  WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1
@@ -65,6 +65,7 @@ routes.get("/user_delivery_info", verifytoken, async (req, res) => {
         address: data.address,
         city: data.city,
         postalCode: data.postal_code,
+      
       },
     });
 
@@ -77,5 +78,7 @@ routes.get("/user_delivery_info", verifytoken, async (req, res) => {
     });
   }
 });
+
+
 
 module.exports = routes;

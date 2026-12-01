@@ -8,7 +8,7 @@ router.get('/products', async (req, res) => {
         `SELECT * FROM products`
     );
 
-    console.log(products);
+  
 
     res.send(products);
 
