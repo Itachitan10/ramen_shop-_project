@@ -1,34 +1,9 @@
 const express = require('express')
 const routes = express.Router() 
 const conn= require('../database/database.js')
-const jwt = require("jsonwebtoken");
 
+ const verifytoken = require('../api/midleware.js');
 
-const verifytoken = (req, res, next) => {
-  try {
-    const token = req.headers.authorization?.split(" ")[1];
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Token required",
-      });
-    }
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.id = decoded.userid;
-
-    next();
-  } catch (error) {
-    console.log("JWT ERROR:", error.message);
-
-    return res.status(401).json({
-      success: false,
-      message: "Invalid token",
-    });
-  }
-};
 
 // GET DELIVERY INFORMATION
 
@@ -44,7 +19,6 @@ routes.get("/user_delivery_info", verifytoken, async (req, res) => {
     const result = await conn(sql, [userId]);
     console.log(result);
     
-
     if (!result || result.length === 0) {
       return res.status(200).json({
         success: true,
@@ -54,8 +28,6 @@ routes.get("/user_delivery_info", verifytoken, async (req, res) => {
     }
 
     const data = result[0];
-
-
     return res.status(200).json({
       success: true,
       hasSavedData: true,
@@ -75,6 +47,123 @@ routes.get("/user_delivery_info", verifytoken, async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to fetch delivery information",
+    });
+  }
+});
+
+
+
+
+routes.get("/get_user_info", verifytoken, async (req, res) => {
+  try {
+    const result= await conn( `SELECT first_name, last_name, email, mobile  FROM register  WHERE id = ?`, [req.id]);
+
+    if (result.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      information: {
+        fullName: `${result[0].first_name} ${result[0].last_name}`,
+        email: result[0].email,
+        phone: result[0].mobile,
+      },
+    });
+  } catch (error) {
+    console.error("Get user info error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+});
+
+
+
+
+
+
+routes.put("/update_user_info", verifytoken, async (req, res) => {
+  try {
+    const { fullName, email, phone, newPassword } = req.body;
+
+    const user = conn( "SELECT id FROM register WHERE id = ?",
+      [req.id]
+    );
+
+    if (user.length === 0) { 
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const nameParts = fullName.trim().split(/\s+/);
+    const first_name = nameParts.shift();
+    const last_name = nameParts.join(" ");
+
+    let query;
+    let values;
+
+    if (newPassword && newPassword.trim() !== "") {
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+      query = `
+        UPDATE register
+        SET first_name = ?,
+            last_name = ?,
+            email = ?,
+            mobile = ?,
+            password = ?
+        WHERE id = ?
+      `;
+
+      values = [
+        first_name,
+        last_name,
+        email,
+        phone,
+        hashedPassword,
+        req.id,
+      ];
+    } else {
+      query = `
+        UPDATE register
+        SET first_name = ?,
+            last_name = ?,
+            email = ?,
+            mobile = ?
+        WHERE id = ?
+      `;
+
+      values = [first_name, last_name, email, phone, req.id];
+    }
+
+    await db.promise().query(query, values);
+
+    res.status(200).json({
+      success: true,
+      message: "User information updated successfully",
+    });
+
+  } catch (error) {
+    console.error("Update user info error:", error);
+
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        success: false,
+        message: "Email is already registered",
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      message: "Server error",
     });
   }
 });

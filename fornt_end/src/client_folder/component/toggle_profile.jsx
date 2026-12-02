@@ -4,26 +4,55 @@ import {User,X,Mail,Phone,Pencil,Lock,Eye,EyeOff,KeyRound,} from "lucide-react";
 
 export default function Toggle_profile({isOpen, onClose,profile,onSave,}) {
   const [form, setForm] = useState({fullName: "",email: "",phone: "",});
-  const [passwords, setPasswords] = useState({currentPassword: "",newPassword: "",confirmPassword: "",});
+  const [passwords, setPasswords] = useState({currentPassword: "",newPassword: "", confirmPassword: "", });
   const [showPassword, setShowPassword] = useState({current: false,new: false,confirm: false,});
 
 
 
-  console.log(form);
-  
-  useEffect(() => {
-    if (isOpen) {
-      setForm({
-        fullName: profile?.fullName || "",
-        email: profile?.email || "",
-        phone: profile?.phone || "",
-      });
 
-      setPasswords({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
+  const validatePasswords = () => {        
+  const { newPassword, confirmPassword } = passwords;
+
+  if (!newPassword || !confirmPassword) {
+    // alert("Please fill in both password fields.");
+    return false;
+  }
+
+  if (newPassword.length < 8) {
+    // alert("Password must be at least 8 characters.");
+    return false;
+  }
+
+  if (newPassword !== confirmPassword) {
+    // alert("Passwords do not match.");
+    return false;
+  }
+  return true;
+};
+
+
+  const save_info =  async  ()=>{ 
+    if(validatePasswords() || form.fullName && form.email && form.phone){
+    const response = await fetch(`${api_url}/update_user_info`, {
+    method: "PUT",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${jwt?.token}`,
+  },
+  body: JSON.stringify({
+    fullName: form.fullName,
+    email: form.email,
+    phone: form.phone,
+    newPassword: passwords.newPassword,
+  }),
+});
+    }
+    alert("Profile updated. Password reset still needs backend integration.");
+  }
+
+  useEffect(() => {
+    if (isOpen) { setForm({  fullName: profile?.fullName || "",  email: profile?.email || " ", phone: profile?.phone || "", });
+      setPasswords({currentPassword: "", newPassword: "",  confirmPassword: "", });
     }
   }, [isOpen, profile]);
 
@@ -33,18 +62,18 @@ export default function Toggle_profile({isOpen, onClose,profile,onSave,}) {
     const { name, value } = e.target;
 
     setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+      ...prev , 
+      [name] : value
+    }))
   };
 
   const handlePasswordChange = (e) => {
-    const { name, value } = e.target;
+    const {name, value} = e.target;
 
-    setPasswords((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+   setPasswords((prev) => ({
+    ...prev, 
+    [name] : value
+   }))
   };
 
   const handleSubmit = (e) => {
@@ -259,8 +288,7 @@ export default function Toggle_profile({isOpen, onClose,profile,onSave,}) {
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8f1d18]"
                   />
 
-                  <input
-                    type={showPassword.current ? "text" : "password"}
+                  <input   type={showPassword.current ? "text" : "password"}
                     name="currentPassword"
                     value={passwords.currentPassword}
                     onChange={handlePasswordChange}
@@ -373,10 +401,7 @@ export default function Toggle_profile({isOpen, onClose,profile,onSave,}) {
               Cancel
             </button>
 
-            <button
-              type="submit"
-              className="flex-1 rounded-xl bg-[#d62828] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#a92820]"
-            >
+            <button onClick={() =>save_info()} type="submit"  className="flex-1 rounded-xl bg-[#d62828] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#a92820]" >
               Save Changes
             </button>
           </div>

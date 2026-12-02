@@ -3,20 +3,7 @@ import { useState  , useEffect} from "react";
 import Navbar from "./component/navbar";
 const api_url = import.meta.env.VITE_API_URL  || "http://localhost:4000"
 import Toggle_profile from "./component/toggle_profile";
-import {
-  Package,
-  Star,
-  Clock,
-  Pencil,
-  MapPin,
-  Truck,
-  MessageSquare,
-  CircleHelp,
-  CheckCircle2,
-  ChevronRight,
-  Store,
-  Home,
-} from "lucide-react";
+import { Package,Star, Clock,Pencil,MapPin,Truck,MessageSquare,CircleHelp, CheckCircle2 ,ChevronRight,Store,Home,} from "lucide-react";
 
 
 const newLocal = JSON.parse(localStorage.getItem("token"));
@@ -74,13 +61,13 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("orders");
   const [profile, setProfile] = useState({ fullName: "",email: "",  phone: "",});
   const [isOpen_profile, setIsOpen_profile] = useState(false);
+  const [newpassword , set_newpasworr] = useState("")
   
-
 useEffect(() => {
-  const fetchCustomerInfo = async () => {
+  const fetchUserInfo = async () => {
     try {
       const response = await fetch(
-        `${api_url}/user_delivery_info`,
+        `${api_url}/get_user_info`,
         {
           method: "GET",
           headers: {
@@ -89,22 +76,26 @@ useEffect(() => {
         }
       );
 
-      const data = await response.json(); 
-      
+      const data = await response.json();
+
       if (response.ok && data.success) {
-        // setProfile(data.deliveryDetails);
+        setProfile({
+          fullName: data.information.fullName || "",
+          email: data.information.email || "",
+          phone: data.information.phone || "",
+        });
+
         console.log(data);
-        
       } else {
         console.error("Fetch error:", data.message);
       }
     } catch (error) {
-      console.error("Failed to fetch customer information:", error);
+      console.error("Failed to fetch user information:", error);
     }
   };
 
   if (jwt?.token) {
-    fetchCustomerInfo();
+    fetchUserInfo();
   }
 }, []);
 
