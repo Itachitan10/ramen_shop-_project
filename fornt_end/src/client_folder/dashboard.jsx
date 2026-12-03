@@ -3,12 +3,9 @@ import Navbar from "./component/navbar";
 import Footer from "./component/footer";
 import CartDrawerTest from "./component/cartDrawer";
 const api_url = import.meta.env.VITE_API_URL || "http://localhost:4000"
-
-
-
-
 const categories = ["All", "Ramen", "Rice Bowls", "Sides", "Drinks", "Combos"];
-
+const newLocal = JSON.parse(localStorage.getItem('token'));
+const jwt = newLocal
 
 
 function dashboard() {
@@ -16,8 +13,7 @@ function dashboard() {
 
   const [products, setProducts] = useState([]);
   // const [cart_item , setitem] = useState('')
-  const newLocal = JSON.parse(localStorage.getItem('token'));
-  const jwt = newLocal
+
   const [cartItems, setCartItems] = useState([]);
   const [cart_toogle, set_togle] = useState(() => { return localStorage.getItem('toggle') === 'true'; });
 

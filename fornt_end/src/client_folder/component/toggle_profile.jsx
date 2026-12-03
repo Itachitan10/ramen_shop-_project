@@ -1,6 +1,10 @@
 
 import { useState, useEffect } from "react";
 import {User,X,Mail,Phone,Pencil,Lock,Eye,EyeOff,KeyRound,} from "lucide-react";
+const api_url = import.meta.env.VITE_API_URL  || "http://localhost:4000"
+const newLocal = JSON.parse(localStorage.getItem('token'));
+const jwt = newLocal
+
 
 export default function Toggle_profile({isOpen, onClose,profile,onSave,}) {
   const [form, setForm] = useState({fullName: "",email: "",phone: "",});
@@ -46,9 +50,14 @@ export default function Toggle_profile({isOpen, onClose,profile,onSave,}) {
     newPassword: passwords.newPassword,
   }),
 });
+console.log(response);
     }
-    alert("Profile updated. Password reset still needs backend integration.");
+    
+    
   }
+
+
+
 
   useEffect(() => {
     if (isOpen) { setForm({  fullName: profile?.fullName || "",  email: profile?.email || " ", phone: profile?.phone || "", });

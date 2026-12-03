@@ -1,7 +1,7 @@
 const express = require('express')
 const routes = express.Router() 
 const conn= require('../database/database.js')
-
+const bcrypt = require('bcrypt');
  const verifytoken = require('../api/midleware.js');
 
 
@@ -89,12 +89,11 @@ routes.get("/get_user_info", verifytoken, async (req, res) => {
 
 
 routes.put("/update_user_info", verifytoken, async (req, res) => {
+
   try {
     const { fullName, email, phone, newPassword } = req.body;
 
-    const user = conn( "SELECT id FROM register WHERE id = ?",
-      [req.id]
-    );
+    const user = await conn( "SELECT id FROM register WHERE id = ?",[req.id]);
 
     if (user.length === 0) { 
       return res.status(404).json({
@@ -113,24 +112,9 @@ routes.put("/update_user_info", verifytoken, async (req, res) => {
     if (newPassword && newPassword.trim() !== "") {
       const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-      query = `
-        UPDATE register
-        SET first_name = ?,
-            last_name = ?,
-            email = ?,
-            mobile = ?,
-            password = ?
-        WHERE id = ?
-      `;
+      query = `  UPDATE register  SET first_name = ?,    last_name = ?,   email = ?, mobile = ?,   password = ? WHERE id = ?`;
 
-      values = [
-        first_name,
-        last_name,
-        email,
-        phone,
-        hashedPassword,
-        req.id,
-      ];
+      values = [  first_name,   last_name, email,  phone,  hashedPassword, req.id,];
     } else {
       query = `
         UPDATE register
@@ -144,7 +128,7 @@ routes.put("/update_user_info", verifytoken, async (req, res) => {
       values = [first_name, last_name, email, phone, req.id];
     }
 
-    await db.promise().query(query, values);
+    await conn(query, values);
 
     res.status(200).json({
       success: true,

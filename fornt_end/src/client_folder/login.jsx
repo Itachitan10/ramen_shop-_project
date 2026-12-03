@@ -5,7 +5,6 @@ import { sileo, Toaster } from "sileo";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import icon from './icons/naruto-japanese-cuisine-japan-ramen-japanese-food-food-svgrepo-com.svg'
 
-
 export default function Login() {
   const [info, set_info] = useState({email: ""  ,password : ""  })
   const [loading, set_loading] = useState(false)
